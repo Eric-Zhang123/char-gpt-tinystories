@@ -70,9 +70,9 @@ python -X utf8 train.py --max-steps 2 --eval-interval 1 --eval-batches 1
 python -X utf8 train.py --data-path data/tinystories_50mb.txt --val-data-path data/tinystories_valid_1mb.txt
 ```
 
-所有数据和输出相对路径以项目目录解析。自定义文件同样必须使用完整故事分隔格式。修改数据集后从头训练，不使用旧莎士比亚权重；当前没有恢复训练命令。本轮显存检查按 batch size 16、8、4 依次尝试；回退时将 --eval-batches 设为 640/batch_size，维持 640 个验证窗口。没有梯度累积，回退会减少每步字符目标数。
+所有数据和输出相对路径以项目目录解析。自定义文件同样必须使用完整故事分隔格式。本轮显存检查按 batch size 16、8、4 依次尝试；回退时将 --eval-batches 设为 640/batch_size，维持 640 个验证窗口。没有梯度累积，回退会减少每步字符目标数。
 
-一个 step 是一次参数更新，不是完整遍历数据的 epoch。有放回随机抽窗口，每步处理 16×512=8192 个字符目标。验证固定选取均匀覆盖验证窗口编号的 40 个 batch（默认共 640 个窗口），使用 eval 和 no_grad，按 token 数加权平均后恢复原模式。它是固定子集评估，且长故事会贡献更多窗口。更换数据或上下文后，loss 不应直接与旧实验作严格对比。
+一个 step 是一次参数更新，不是完整遍历数据的 epoch。有放回随机抽窗口，每步处理 16×512=8192 个字符目标。验证固定选取均匀覆盖验证窗口编号的 40 个 batch（默认共 640 个窗口），使用 eval 和 no_grad，按 token 数加权平均后恢复原模式。它是固定子集评估，且长故事会贡献更多窗口。
 
 ```text
 训练模式 → 移动 batch → 清梯度 → 前向 → 交叉熵
@@ -114,17 +114,6 @@ generate.py 的默认值保持当前设置，不会自动选择新实验；使�
 
 模型只使用末尾 block_size 个字符，窗口内位置从 0 开始，每次重新计算，无 KV Cache。故事分隔符不参与训练，因此不会自动在故事结束时停止。它是英文续写模型，不具备指令问答能力。
 
-## 练习与检查
-
-已有 01～07 练习原样保留。早期数据练习可能仍引用旧版 dataset 接口；本轮移除了这些接口，旧练习不能保证直接运行，需要学习时按新接口自行调整。正式训练不导入练习。
-
-```powershell
-python -B -X utf8 -m unittest discover -s tests -v
-```
-
-检查覆盖故事边界与最后标签、短故事、文件错误、紧凑编号、训练更新、非有限值停止、验证模式恢复、scheduler 状态、checkpoint 重载、输出保护及生成行为。CPU 测试仅使用临时小语料。
-
-历史 `training_runs/` 中的莎士比亚实验不代表当前 TinyStories 成绩；保留历史权重用于比较，不删除或覆盖。
 
 ## 本次 TinyStories 训练结果
 
@@ -134,7 +123,7 @@ python -B -X utf8 -m unittest discover -s tests -v
 - 训练循环总耗时约 495.6 秒（不含前置数据准备），更新函数累计约 438.2 秒。
 - 最佳权重重载后在相同 640 个窗口复现 loss 为 0.9922205091；最终 scheduler 与优化器学习率为 1e-5。
 - 14 项 CPU 检查、数据/Attention/GPT 演示，以及 GPU 真实 batch 两步和 checkpoint 重载生成检查通过。
-- 实际续写仍有搭配、语法和情节错误，不能因 loss 下降就认为故事已经连贯。例如输入 `Once upon a time, there was a little girl named Lily.` 后出现 `They saw the stick was a big dark and wanted to buy honey with the forest.`（seed 42、temperature 0.7、top-k 20）。
+- 实际续写仍有搭配、语法和情节错误。例如输入 `Once upon a time, there was a little girl named Lily.` 后出现 `They saw the stick was a big dark and wanted to buy honey with the forest.`（seed 42、temperature 0.7、top-k 20）。
 
 体验这次权重：
 
@@ -153,8 +142,7 @@ python -B -u -X utf8 experiments/run_round_two.py
 
 正式训练每 20 步记录区间平均 loss，每 500 步及最后一步验证，step 0 也验证。数据、字符编码、位置编码和 FP32 保持不变；不加 warmup、BPE、AMP 或 KV Cache，不检查重复故事。窗口变长会跳过更多短故事，实际数量写入配置及终端。
 
-本轮是容量、上下文和训练预算同时变化的效果实验。新旧验证 loss 对应不同长度与窗口位置，不作为严格同条件比较。固定生成对比使用三个指定开头、种子 42/123、长度 150/500、temperature 0.7 和 top-k 20，总计 24 条输出；所有原样文本保存为 samples.json 和 samples.md。verification.json 记录显存峰值、最佳/最后 loss、重载复现及耗时。生成脚本的默认 checkpoint 不随实验自动改变。
-
+本轮是容量、上下文和训练预算同时变化的效果实验。新旧验证 loss 对应不同长度与窗口位置，不作为严格同条件比较。固定生成对比使用三个指定开头、种子 42/123、长度 150/500、temperature 0.7 和 top-k 20，总计 24 条输出；所有原样文本保存为 samples.json 和 samples.md。verification.json 记录显存峰值、最佳/最后 loss、重载复现及耗时。
 
 ## 第二轮已完成：2026-11-23
 
