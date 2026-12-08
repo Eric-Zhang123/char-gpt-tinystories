@@ -1,0 +1,47 @@
+# Local tools and Python environment
+/.zcode/
+/.vscode/
+/.idea/
+*.code-workspace
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+Thumbs.db
+
+# Local secrets and credentials
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+
+# Local corpora, training outputs, and model weights
+/data/
+/training_runs/
+/outputs/
+/test_outputs/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# Local handoff notes
+/docs/KV_CACHE_HANDOFF.md
+/docs/KV_CACHE_BENCHMARK_HANDOFF.md
+
+# Only the results cited in the performance report
+/benchmark_results/*
+!/benchmark_results/batch_size_seq_len/
+/benchmark_results/batch_size_seq_len/*
+!/benchmark_results/batch_size_seq_len/batch_benchmark_20261203_161443.csv
+!/benchmark_results/batch_size_seq_len/batch_benchmark.png
+!/benchmark_results/kvcache_decode/
+/benchmark_results/kvcache_decode/*
+!/benchmark_results/kvcache_decode/decode_scan_decode=32_1.csv
+!/benchmark_results/kvcache_decode/decode_scan_decode=32.csv
+!/benchmark_results/kvcache_decode/decode_prefix_length.png
